@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CK Amp Blowout — Creative Konsoles</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
+
+    :root {
+      --bg:      #080a0e;
+      --card:    #0f1117;
+      --border:  rgba(255,255,255,0.06);
+      --cyan:    #00E5FF;
+      --purple:  #9B4DFF;
+      --magenta: #FF2D9B;
+      --green:   #58DE83;
+      --amber:   #DA8E20;
+      --red:     #ff3333;
+    }
+
+    html, body {
+      width:100%; height:100%;
+      background: var(--bg);
+      color: #fff;
+      font-family: 'Space Grotesk', sans-serif;
+      overflow: hidden;
+    }
+
+    /* scanlines */
+    body::after {
+      content:''; position:fixed; inset:0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+      pointer-events:none; z-index:999;
+    }
+
+    .screen {
+      position:absolute; inset:0;
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      padding:24px;
+      transition: opacity 0.25s;
+    }
+    .screen.hidden { opacity:0; pointer-events:none; }
+
+    /* ── SELECT ───────────────────────────────────────────── */
+    .game-title {
+      font-size: clamp(30px,6vw,58px);
+      font-weight:900; letter-spacing:-1px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple), var(--magenta));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      margin-bottom:6px;
+    }
+    .game-sub {
+      font-size:11px; letter-spacing:3px; text-transform:uppercase;
+      color:rgba(255,255,255,0.25); margin-bottom:36px;
+    }
+    .pick-label {
+      font-size:11px; letter-spacing:2px; text-transform:uppercase;
+      color:rgba(255,255,255,0.35); margin-bottom:18px;
+    }
+    .char-grid {
+      display:flex; gap:14px; flex-wrap:wrap;
+      justify-content:center; max-width:620px;
+    }
+    .char-card {
+      background:var(--card); border:1px solid var(--border);
+      border-radius:14px; padding:18px 14px;
+      cursor:pointer; text-align:center; width:108px;
+      transition: all 0.18s;
+    }
+    .char-card:hover { border-color:rgba(155,77,255,0.5); transform:translateY(-4px); }
+    .char-card.selected { border-color:var(--cyan); box-shadow:0 0 20px rgba(0,229,255,0.2); }
+    .char-card img {
+      width:60px; height:60px; object-fit:contain;
+      border-radius:10px; display:block;
+      margin:0 auto 10px;
+    }
+    .char-name { font-size:10px; font-weight:600; color:rgba(255,255,255,0.6); line-height:1.3; }
+
+    .btn-fight {
+      margin-top:32px; padding:15px 52px;
+      background:linear-gradient(135deg, var(--purple), var(--magenta));
+      border:none; border-radius:12px; color:#fff;
+      font-family:'Space Grotesk',sans-serif;
+      font-size:17px; font-weight:700; letter-spacing:2px;
+      cursor:pointer; transition:all 0.18s; text-transform:uppercase;
+    }
+    .btn-fight:hover { transform:scale(1.05); filter:brightness(1.1); }
+    .btn-fight:disabled { opacity:0.25; cursor:not-allowed; transform:none; }
+
+    /* ── FIGHT ────────────────────────────────────────────── */
+    .fight-header {
+      font-size:10px; letter-spacing:3px; text-transform:uppercase;
+      color:rgba(255,255,255,0.18); margin-bottom:20px;
+    }
+    .arena {
+      display:flex; align-items:flex-end; justify-content:center;
+      gap:0; width:100%; max-width:680px;
+    }
+    .fighter {
+      flex:1; display:flex; flex-direction:column;
+      align-items:center; gap:14px; padding:16px;
+    }
+    .fighter-name {
+      font-size:10px; font-weight:700; letter-spacing:2px;
+      text-transform:uppercase; color:rgba(255,255,255,0.4);
+    }
+    .fighter-avatar {
+      width:90px; height:90px; border-radius:50%;
+      object-fit:cover; border:2px solid rgba(255,255,255,0.08);
+    }
+
+    /* shake keyframes */
+    @keyframes shake-lo { 0%,100%{transform:rotate(-1.5deg)} 50%{transform:rotate(1.5deg)} }
+    @keyframes shake-md { 0%,100%{transform:rotate(-4deg) scale(1.04)} 50%{transform:rotate(4deg) scale(0.96)} }
+    @keyframes shake-hi { 0%,100%{transform:rotate(-8deg) scale(1.12) translateY(-5px)} 50%{transform:rotate(8deg) scale(0.88) translateY(5px)} }
+    @keyframes blown    { 0%,100%{transform:scale(1.4) rotate(-15deg)} 50%{transform:scale(0.7) rotate(15deg)} }
+
+    .shake-lo { animation:shake-lo 0.35s infinite; }
+    .shake-md { animation:shake-md 0.18s infinite; }
+    .shake-hi { animation:shake-hi 0.09s infinite; }
+    .blown    { animation:blown 0.09s infinite; filter:brightness(3) saturate(0); }
+
+    .amp-wrap { display:flex; flex-direction:column; align-items:center; gap:6px; }
+    .amp-label { font-size:9px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.25); }
+    .amp-meter {
+      width:28px; height:150px;
+      background:rgba(255,255,255,0.04);
+      border-radius:4px; position:relative; overflow:hidden;
+      border:1px solid rgba(255,255,255,0.07);
+    }
+    .amp-fill {
+      position:absolute; bottom:0; width:100%;
+      border-radius:4px; transition:height 0.07s ease-out, background 0.25s;
+    }
+    .amp-pct { font-size:11px; font-weight:700; color:rgba(255,255,255,0.5); }
+
+    .vs {
+      font-size:32px; font-weight:900;
+      color:rgba(255,255,255,0.08);
+      padding-bottom:50px; width:50px; text-align:center; flex-shrink:0;
+    }
+
+    .shred-zone {
+      margin-top:20px; display:flex; flex-direction:column;
+      align-items:center; gap:10px;
+    }
+    .btn-shred {
+      width:150px; height:150px; border-radius:50%;
+      background:radial-gradient(circle at 40% 40%, #b060ff, #5b1fbf);
+      border:3px solid rgba(155,77,255,0.5);
+      color:#fff; font-family:'Space Grotesk',sans-serif;
+      font-size:21px; font-weight:900; letter-spacing:1px;
+      cursor:pointer; text-transform:uppercase;
+      box-shadow:0 0 40px rgba(155,77,255,0.3);
+      transition:transform 0.05s, filter 0.05s, box-shadow 0.05s;
+    }
+    .btn-shred:active {
+      transform:scale(0.9);
+      filter:brightness(1.5);
+      box-shadow:0 0 70px rgba(155,77,255,0.7);
+    }
+    .shred-hint { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.2); }
+
+    /* ── RESULT ───────────────────────────────────────────── */
+    @keyframes pulse-glow {
+      0%,100% { box-shadow:0 0 30px rgba(0,229,255,0.3); }
+      50%      { box-shadow:0 0 70px rgba(0,229,255,0.65); }
+    }
+    .result-img {
+      width:120px; height:120px; border-radius:50%; object-fit:cover;
+      border:3px solid var(--cyan); margin-bottom:24px;
+      animation:pulse-glow 1.2s infinite;
+    }
+    .result-title {
+      font-size:clamp(28px,5vw,56px); font-weight:900;
+      background:linear-gradient(135deg, var(--cyan), var(--purple));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      margin-bottom:8px;
+    }
+    .result-sub {
+      font-size:14px; color:rgba(255,255,255,0.4);
+      letter-spacing:2px; text-transform:uppercase; margin-bottom:36px;
+    }
+    .result-replay { font-size:11px; color:rgba(255,255,255,0.2); letter-spacing:1px; }
+
+    /* ── FLASH ────────────────────────────────────────────── */
+    .flash {
+      position:fixed; inset:0; background:#fff;
+      opacity:0; pointer-events:none; z-index:100;
+      transition:opacity 0.04s;
+    }
+    .flash.on { opacity:0.85; }
+
+    /* ── FOOTER ───────────────────────────────────────────── */
+    .ck-footer {
+      position:fixed; bottom:14px;
+      font-size:10px; color:rgba(255,255,255,0.12); letter-spacing:1px;
+    }
+    .ck-footer a { color:rgba(155,77,255,0.4); text-decoration:none; }
+    .ck-footer a:hover { color:rgba(155,77,255,0.7); }
+  </style>
+</head>
+<body>
+
+<div class="flash" id="flash"></div>
+
+<!-- SELECT -->
+<div class="screen" id="screen-select">
+  <div class="game-title">CK Amp Blowout</div>
+  <div class="game-sub">Creative Konsoles · Pick Your Machine</div>
+  <div class="pick-label">Choose your fighter</div>
+  <div class="char-grid" id="charGrid"></div>
+  <button class="btn-fight" id="btnFight" disabled>Fight →</button>
+</div>
+
+<!-- FIGHT -->
+<div class="screen hidden" id="screen-fight">
+  <div class="fight-header">shred your amp before they shred theirs</div>
+  <div class="arena">
+    <div class="fighter">
+      <div class="fighter-name" id="player-name">—</div>
+      <img id="player-avatar" src="" class="fighter-avatar" alt="">
+      <div class="amp-wrap">
+        <div class="amp-label">feedback</div>
+        <div class="amp-meter"><div class="amp-fill" id="player-fill"></div></div>
+        <div class="amp-pct" id="player-pct">0%</div>
+      </div>
+    </div>
+
+    <div class="vs">VS</div>
+
+    <div class="fighter">
+      <div class="fighter-name" id="ai-name">—</div>
+      <img id="ai-avatar" src="" class="fighter-avatar" alt="">
+      <div class="amp-wrap">
+        <div class="amp-label">feedback</div>
+        <div class="amp-meter"><div class="amp-fill" id="ai-fill"></div></div>
+        <div class="amp-pct" id="ai-pct">0%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="shred-zone">
+    <button class="btn-shred" id="btnShred">SHRED</button>
+    <div class="shred-hint">tap fast · or hold space</div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen hidden" id="screen-result">
+  <img id="result-img" src="" class="result-img" alt="">
+  <div class="result-title" id="result-title">WINNER</div>
+  <div class="result-sub" id="result-sub">AMP DESTROYED 🔥</div>
+  <div class="result-replay" id="result-replay">replaying in 3...</div>
+</div>
+
+<div class="ck-footer">
+  Creative Konsoles &nbsp;·&nbsp;
+  <a href="https://papjamzzz.github.io/creative-konsoles/" target="_blank">creativekonsoles</a>
+</div>
+
+<script>
+const CHARS = [
+  { id:'kk',  name:'Kode Keeper',      img:'assets/kk-logo-1024.png',     color:'#58DE83' },
+  { id:'daw', name:'DAW Doctor',       img:'assets/dawdoctor-logo.png',    color:'#00E5FF' },
+  { id:'kal', name:'Kalshi Konnektor', img:'assets/kalshi-logo.png',       color:'#DA8E20' },
+  { id:'sf',  name:'StreamFader',      img:'assets/streamfader-icon.jpg',  color:'#9B4DFF' },
+  { id:'tt',  name:'TrackTracks',      img:'assets/tracktracks-logo.png',  color:'#FF2D9B' },
+];
+
+let selected = null, opponent = null;
+let pMeter = 0, aMeter = 0;
+let gameOn = false, aiTick = null;
+
+// Build character select grid
+const grid = document.getElementById('charGrid');
+CHARS.forEach(c => {
+  const card = document.createElement('div');
+  card.className = 'char-card';
+  card.innerHTML = `<img src="${c.img}" alt="${c.name}" onerror="this.style.opacity='0.2'"><div class="char-name">${c.name}</div>`;
+  card.onclick = () => {
+    document.querySelectorAll('.char-card').forEach(x => x.classList.remove('selected'));
+    card.classList.add('selected');
+    selected = c;
+    document.getElementById('btnFight').disabled = false;
+  };
+  grid.appendChild(card);
+});
+
+document.getElementById('btnFight').onclick = startFight;
+
+function startFight() {
+  const others = CHARS.filter(c => c.id !== selected.id);
+  opponent = others[Math.floor(Math.random() * others.length)];
+
+  setEl('player-name', selected.name);
+  setEl('ai-name', opponent.name);
+  document.getElementById('player-avatar').src = selected.img;
+  document.getElementById('ai-avatar').src = opponent.img;
+  document.getElementById('player-fill').style.background = selected.color;
+  document.getElementById('ai-fill').style.background = opponent.color;
+
+  pMeter = 0; aMeter = 0;
+  refreshMeters();
+  resetAvatarClass('player-avatar');
+  resetAvatarClass('ai-avatar');
+
+  showScreen('screen-fight');
+  gameOn = true;
+
+  // AI: fills in 10–16s on average
+  const speed = 0.5 + Math.random() * 0.35;
+  aiTick = setInterval(() => {
+    if (!gameOn) return;
+    aMeter = Math.min(100, aMeter + speed);
+    refreshMeters();
+    applyShake('ai-avatar', aMeter);
+    if (aMeter >= 100) endGame('ai');
+  }, 80);
+}
+
+// Shred
+function shred() {
+  if (!gameOn) return;
+  pMeter = Math.min(100, pMeter + 3);
+  refreshMeters();
+  applyShake('player-avatar', pMeter);
+  if (pMeter >= 100) endGame('player');
+}
+
+document.getElementById('btnShred').addEventListener('mousedown', shred);
+document.getElementById('btnShred').addEventListener('touchstart', e => { e.preventDefault(); shred(); }, { passive:false });
+document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); shred(); } });
+
+// Meter update
+function refreshMeters() {
+  fill('player-fill', pMeter, selected?.color || '#58DE83');
+  fill('ai-fill',     aMeter, opponent?.color || '#00E5FF');
+  setEl('player-pct', Math.round(pMeter) + '%');
+  setEl('ai-pct',     Math.round(aMeter) + '%');
+}
+
+function fill(id, pct, base) {
+  const el = document.getElementById(id);
+  el.style.height = pct + '%';
+  el.style.background = pct > 85 ? '#ff3333' : pct > 60 ? '#ff8c3a' : base;
+}
+
+function applyShake(id, pct) {
+  const el = document.getElementById(id);
+  el.className = 'fighter-avatar';
+  if      (pct >= 85) el.classList.add('shake-hi');
+  else if (pct >= 50) el.classList.add('shake-md');
+  else if (pct >= 25) el.classList.add('shake-lo');
+}
+
+// End game
+function endGame(winner) {
+  if (!gameOn) return;
+  gameOn = false;
+  clearInterval(aiTick);
+
+  // Flash
+  const fl = document.getElementById('flash');
+  fl.classList.add('on');
+  setTimeout(() => fl.classList.remove('on'), 120);
+
+  const winChar  = winner === 'player' ? selected : opponent;
+  const loserId  = winner === 'player' ? 'ai-avatar' : 'player-avatar';
+  document.getElementById(loserId).className = 'fighter-avatar blown';
+
+  setTimeout(() => {
+    document.getElementById('result-img').src = winChar.img;
+    setEl('result-title', winChar.name.toUpperCase() + ' WINS');
+    setEl('result-sub', winner === 'player' ? 'AMP DESTROYED 🔥  YOU SHRED.' : 'AMP DESTROYED 🔥  AI WINS.');
+    showScreen('screen-result');
+
+    let n = 3;
+    const t = setInterval(() => {
+      n--;
+      setEl('result-replay', `replaying in ${n}...`);
+      if (n <= 0) { clearInterval(t); showScreen('screen-select'); }
+    }, 1000);
+  }, 600);
+}
+
+// Helpers
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+function setEl(id, val) { document.getElementById(id).textContent = val; }
+function resetAvatarClass(id) { document.getElementById(id).className = 'fighter-avatar'; }
+</script>
+</body>
+</html>
