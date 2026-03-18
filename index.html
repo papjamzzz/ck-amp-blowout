@@ -28,7 +28,6 @@
       overflow: hidden;
     }
 
-    /* scanlines */
     body::after {
       content:''; position:fixed; inset:0;
       background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
@@ -44,7 +43,7 @@
     }
     .screen.hidden { opacity:0; pointer-events:none; }
 
-    /* ── SELECT ───────────────────────────────────────────── */
+    /* ── SELECT ── */
     .game-title {
       font-size: clamp(30px,6vw,58px);
       font-weight:900; letter-spacing:-1px;
@@ -74,8 +73,7 @@
     .char-card.selected { border-color:var(--cyan); box-shadow:0 0 20px rgba(0,229,255,0.2); }
     .char-card img {
       width:60px; height:60px; object-fit:contain;
-      border-radius:10px; display:block;
-      margin:0 auto 10px;
+      border-radius:10px; display:block; margin:0 auto 10px;
     }
     .char-name { font-size:10px; font-weight:600; color:rgba(255,255,255,0.6); line-height:1.3; }
 
@@ -90,7 +88,7 @@
     .btn-fight:hover { transform:scale(1.05); filter:brightness(1.1); }
     .btn-fight:disabled { opacity:0.25; cursor:not-allowed; transform:none; }
 
-    /* ── FIGHT ────────────────────────────────────────────── */
+    /* ── FIGHT ── */
     .fight-header {
       font-size:10px; letter-spacing:3px; text-transform:uppercase;
       color:rgba(255,255,255,0.18); margin-bottom:20px;
@@ -110,19 +108,70 @@
     .fighter-avatar {
       width:90px; height:90px; border-radius:50%;
       object-fit:cover; border:2px solid rgba(255,255,255,0.08);
+      transition: filter 0.1s;
     }
 
-    /* shake keyframes */
+    /* shake + explosion keyframes */
     @keyframes shake-lo { 0%,100%{transform:rotate(-1.5deg)} 50%{transform:rotate(1.5deg)} }
     @keyframes shake-md { 0%,100%{transform:rotate(-4deg) scale(1.04)} 50%{transform:rotate(4deg) scale(0.96)} }
     @keyframes shake-hi { 0%,100%{transform:rotate(-8deg) scale(1.12) translateY(-5px)} 50%{transform:rotate(8deg) scale(0.88) translateY(5px)} }
-    @keyframes blown    { 0%,100%{transform:scale(1.4) rotate(-15deg)} 50%{transform:scale(0.7) rotate(15deg)} }
+    @keyframes explode  {
+      0%   { transform:scale(1); filter:brightness(1); opacity:1; }
+      20%  { transform:scale(2.5) rotate(15deg); filter:brightness(8) saturate(0) hue-rotate(0deg); }
+      40%  { transform:scale(0.3) rotate(-25deg); filter:brightness(20) saturate(3); opacity:0.8; }
+      60%  { transform:scale(3.5) rotate(10deg); filter:brightness(15) hue-rotate(180deg); opacity:0.5; }
+      80%  { transform:scale(0.1) rotate(30deg); opacity:0.2; }
+      100% { transform:scale(0); opacity:0; }
+    }
+    @keyframes winner-glow {
+      0%,100% { box-shadow:0 0 20px rgba(0,229,255,0.4), 0 0 40px rgba(155,77,255,0.2); transform:scale(1); }
+      50%      { box-shadow:0 0 60px rgba(0,229,255,0.9), 0 0 100px rgba(155,77,255,0.6); transform:scale(1.08); }
+    }
+    @keyframes screen-shake {
+      0%,100%{transform:translate(0,0) rotate(0deg)}
+      10%{transform:translate(-8px,6px) rotate(-1deg)}
+      20%{transform:translate(10px,-8px) rotate(1.5deg)}
+      30%{transform:translate(-12px,4px) rotate(-2deg)}
+      40%{transform:translate(8px,10px) rotate(1deg)}
+      50%{transform:translate(-6px,-6px) rotate(-1.5deg)}
+      60%{transform:translate(12px,8px) rotate(2deg)}
+      70%{transform:translate(-10px,-4px) rotate(-1deg)}
+      80%{transform:translate(6px,6px) rotate(1deg)}
+      90%{transform:translate(-4px,-8px) rotate(-0.5deg)}
+    }
+    @keyframes fire-flicker {
+      0%,100%{transform:scaleY(1) scaleX(1) translateY(0)}
+      25%{transform:scaleY(1.3) scaleX(0.8) translateY(-4px)}
+      50%{transform:scaleY(0.8) scaleX(1.2) translateY(2px)}
+      75%{transform:scaleY(1.2) scaleX(0.9) translateY(-2px)}
+    }
 
     .shake-lo { animation:shake-lo 0.35s infinite; }
     .shake-md { animation:shake-md 0.18s infinite; }
     .shake-hi { animation:shake-hi 0.09s infinite; }
-    .blown    { animation:blown 0.09s infinite; filter:brightness(3) saturate(0); }
+    .exploding { animation:explode 0.6s forwards; }
+    .winner-pulse { animation:winner-glow 0.8s infinite; }
 
+    /* Particles */
+    .particle-container { position:fixed; inset:0; pointer-events:none; z-index:50; overflow:hidden; }
+    .particle {
+      position:absolute;
+      border-radius:50%;
+      animation: particle-fly linear forwards;
+    }
+    @keyframes particle-fly {
+      0%   { transform:translate(0,0) scale(1); opacity:1; }
+      100% { transform:translate(var(--dx),var(--dy)) scale(0); opacity:0; }
+    }
+
+    /* Fire emoji overlay */
+    .fire-burst {
+      position:fixed; pointer-events:none; z-index:60;
+      font-size:clamp(32px,5vw,64px);
+      animation:fire-flicker 0.15s infinite;
+    }
+
+    /* Amp meter */
     .amp-wrap { display:flex; flex-direction:column; align-items:center; gap:6px; }
     .amp-label { font-size:9px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.25); }
     .amp-meter {
@@ -133,9 +182,12 @@
     }
     .amp-fill {
       position:absolute; bottom:0; width:100%;
-      border-radius:4px; transition:height 0.07s ease-out, background 0.25s;
+      border-radius:4px; transition:height 0.07s ease-out, background 0.15s;
     }
     .amp-pct { font-size:11px; font-weight:700; color:rgba(255,255,255,0.5); }
+
+    /* Meter glow at high level */
+    .amp-meter.danger { box-shadow:0 0 12px rgba(255,51,51,0.6); border-color:rgba(255,51,51,0.4); }
 
     .vs {
       font-size:32px; font-weight:900;
@@ -156,56 +208,93 @@
       cursor:pointer; text-transform:uppercase;
       box-shadow:0 0 40px rgba(155,77,255,0.3);
       transition:transform 0.05s, filter 0.05s, box-shadow 0.05s;
+      position:relative;
     }
     .btn-shred:active {
-      transform:scale(0.9);
-      filter:brightness(1.5);
-      box-shadow:0 0 70px rgba(155,77,255,0.7);
+      transform:scale(0.88);
+      filter:brightness(1.8);
+      box-shadow:0 0 80px rgba(155,77,255,0.9), 0 0 120px rgba(255,45,155,0.5);
+    }
+    /* Button heat ring */
+    .btn-shred.hot {
+      border-color:rgba(255,100,0,0.7);
+      box-shadow:0 0 60px rgba(255,100,0,0.5), 0 0 100px rgba(255,0,0,0.3);
+      animation:shake-hi 0.09s infinite;
     }
     .shred-hint { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.2); }
 
-    /* ── RESULT ───────────────────────────────────────────── */
-    @keyframes pulse-glow {
-      0%,100% { box-shadow:0 0 30px rgba(0,229,255,0.3); }
-      50%      { box-shadow:0 0 70px rgba(0,229,255,0.65); }
+    /* Feedback indicator */
+    .feedback-level {
+      font-size:11px; font-weight:700; letter-spacing:1px;
+      text-transform:uppercase; height:16px;
+      transition:color 0.2s;
     }
+
+    /* ── RESULT ── */
+    @keyframes result-entrance { from{transform:scale(0.5);opacity:0} to{transform:scale(1);opacity:1} }
     .result-img {
-      width:120px; height:120px; border-radius:50%; object-fit:cover;
-      border:3px solid var(--cyan); margin-bottom:24px;
-      animation:pulse-glow 1.2s infinite;
+      width:130px; height:130px; border-radius:50%; object-fit:cover;
+      border:3px solid var(--cyan); margin-bottom:20px;
+      animation:winner-glow 0.8s infinite, result-entrance 0.4s ease-out;
     }
     .result-title {
       font-size:clamp(28px,5vw,56px); font-weight:900;
       background:linear-gradient(135deg, var(--cyan), var(--purple));
       -webkit-background-clip:text; -webkit-text-fill-color:transparent;
       margin-bottom:8px;
+      animation:result-entrance 0.3s ease-out;
     }
     .result-sub {
-      font-size:14px; color:rgba(255,255,255,0.4);
-      letter-spacing:2px; text-transform:uppercase; margin-bottom:36px;
+      font-size:14px; color:rgba(255,255,255,0.5);
+      letter-spacing:2px; text-transform:uppercase; margin-bottom:32px;
     }
     .result-replay { font-size:11px; color:rgba(255,255,255,0.2); letter-spacing:1px; }
 
-    /* ── FLASH ────────────────────────────────────────────── */
+    /* ── FLASH + SHAKE ── */
     .flash {
       position:fixed; inset:0; background:#fff;
-      opacity:0; pointer-events:none; z-index:100;
-      transition:opacity 0.04s;
+      opacity:0; pointer-events:none; z-index:200;
+      transition:opacity 0.03s;
     }
-    .flash.on { opacity:0.85; }
+    .flash.on { opacity:1; }
 
-    /* ── FOOTER ───────────────────────────────────────────── */
+    .body-shake { animation:screen-shake 0.5s ease-out; }
+
+    /* ── FOOTER ── */
     .ck-footer {
       position:fixed; bottom:14px;
       font-size:10px; color:rgba(255,255,255,0.12); letter-spacing:1px;
     }
     .ck-footer a { color:rgba(155,77,255,0.4); text-decoration:none; }
-    .ck-footer a:hover { color:rgba(155,77,255,0.7); }
+
+    /* Sound unlock overlay */
+    .sound-overlay {
+      position:fixed; inset:0; z-index:300;
+      background:rgba(8,10,14,0.97);
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+    }
+    .sound-overlay .s-title { font-size:22px; font-weight:700; color:#fff; }
+    .sound-overlay .s-sub { font-size:13px; color:rgba(255,255,255,0.4); }
+    .sound-overlay .s-btn {
+      padding:14px 40px; background:linear-gradient(135deg,var(--purple),var(--magenta));
+      border:none; border-radius:12px; color:#fff;
+      font-family:'Space Grotesk',sans-serif; font-size:16px; font-weight:700;
+      cursor:pointer; transition:all 0.15s;
+    }
+    .sound-overlay .s-btn:hover { transform:scale(1.05); }
   </style>
 </head>
 <body>
 
+<!-- Sound unlock -->
+<div class="sound-overlay" id="soundOverlay">
+  <div class="s-title">🎸 CK Amp Blowout</div>
+  <div class="s-sub">Tap to enable sound — it gets loud</div>
+  <button class="s-btn" id="soundUnlock">Let's Go →</button>
+</div>
+
 <div class="flash" id="flash"></div>
+<div class="particle-container" id="particles"></div>
 
 <!-- SELECT -->
 <div class="screen" id="screen-select">
@@ -225,26 +314,24 @@
       <img id="player-avatar" src="" class="fighter-avatar" alt="">
       <div class="amp-wrap">
         <div class="amp-label">feedback</div>
-        <div class="amp-meter"><div class="amp-fill" id="player-fill"></div></div>
+        <div class="amp-meter" id="player-meter"><div class="amp-fill" id="player-fill"></div></div>
         <div class="amp-pct" id="player-pct">0%</div>
       </div>
     </div>
-
     <div class="vs">VS</div>
-
     <div class="fighter">
       <div class="fighter-name" id="ai-name">—</div>
       <img id="ai-avatar" src="" class="fighter-avatar" alt="">
       <div class="amp-wrap">
         <div class="amp-label">feedback</div>
-        <div class="amp-meter"><div class="amp-fill" id="ai-fill"></div></div>
+        <div class="amp-meter" id="ai-meter"><div class="amp-fill" id="ai-fill"></div></div>
         <div class="amp-pct" id="ai-pct">0%</div>
       </div>
     </div>
   </div>
-
   <div class="shred-zone">
     <button class="btn-shred" id="btnShred">SHRED</button>
+    <div class="feedback-level" id="feedbackLevel"></div>
     <div class="shred-hint">tap fast · or hold space</div>
   </div>
 </div>
@@ -263,6 +350,191 @@
 </div>
 
 <script>
+// ── AUDIO ENGINE ─────────────────────────────────────────────────
+let audioCtx = null;
+let feedbackOsc = null, feedbackGain = null, distortion = null;
+let feedbackActive = false;
+
+function initAudio() {
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function makeDistortionCurve(amount) {
+  const n = 256, curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    curve[i] = ((Math.PI + amount) * x) / (Math.PI + amount * Math.abs(x));
+  }
+  return curve;
+}
+
+function startFeedbackSound(pct) {
+  if (!audioCtx) return;
+  stopFeedbackSound();
+
+  const baseFreq = 80 + (pct / 100) * 600;
+  const dist = pct * 4;
+
+  feedbackOsc = audioCtx.createOscillator();
+  feedbackOsc.type = 'sawtooth';
+  feedbackOsc.frequency.setValueAtTime(baseFreq, audioCtx.currentTime);
+
+  distortion = audioCtx.createWaveShaper();
+  distortion.curve = makeDistortionCurve(dist);
+  distortion.oversample = '4x';
+
+  feedbackGain = audioCtx.createGain();
+  feedbackGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+  feedbackGain.gain.linearRampToValueAtTime(Math.min(0.4, pct / 100 * 0.5), audioCtx.currentTime + 0.05);
+
+  // Add a second oscillator for harmonic richness
+  const osc2 = audioCtx.createOscillator();
+  osc2.type = 'square';
+  osc2.frequency.setValueAtTime(baseFreq * 1.5, audioCtx.currentTime);
+  const gain2 = audioCtx.createGain();
+  gain2.gain.setValueAtTime(0.1, audioCtx.currentTime);
+  osc2.connect(gain2);
+  gain2.connect(distortion);
+
+  feedbackOsc.connect(distortion);
+  distortion.connect(feedbackGain);
+  feedbackGain.connect(audioCtx.destination);
+  feedbackOsc.start();
+  osc2.start();
+
+  feedbackActive = true;
+  setTimeout(() => { try { osc2.stop(); } catch(e){} }, 80);
+}
+
+function stopFeedbackSound() {
+  if (feedbackOsc) { try { feedbackOsc.stop(); } catch(e){} feedbackOsc = null; }
+  if (feedbackGain) { feedbackGain = null; }
+  feedbackActive = false;
+}
+
+function playExplosion() {
+  if (!audioCtx) return;
+  // White noise burst
+  const bufferSize = audioCtx.sampleRate * 0.8;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+  const src = audioCtx.createBufferSource();
+  src.buffer = buffer;
+
+  const explosionDist = audioCtx.createWaveShaper();
+  explosionDist.curve = makeDistortionCurve(400);
+
+  const explosionGain = audioCtx.createGain();
+  explosionGain.gain.setValueAtTime(1.5, audioCtx.currentTime);
+  explosionGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
+
+  // Sub boom
+  const boom = audioCtx.createOscillator();
+  boom.frequency.setValueAtTime(120, audioCtx.currentTime);
+  boom.frequency.exponentialRampToValueAtTime(20, audioCtx.currentTime + 0.5);
+  const boomGain = audioCtx.createGain();
+  boomGain.gain.setValueAtTime(2.0, audioCtx.currentTime);
+  boomGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+  boom.connect(boomGain);
+  boomGain.connect(audioCtx.destination);
+  boom.start();
+  boom.stop(audioCtx.currentTime + 0.6);
+
+  // High screech
+  const screech = audioCtx.createOscillator();
+  screech.type = 'sawtooth';
+  screech.frequency.setValueAtTime(4000, audioCtx.currentTime);
+  screech.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.4);
+  const screechGain = audioCtx.createGain();
+  screechGain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+  screechGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+  screech.connect(screechGain);
+  screechGain.connect(audioCtx.destination);
+  screech.start();
+  screech.stop(audioCtx.currentTime + 0.4);
+
+  src.connect(explosionDist);
+  explosionDist.connect(explosionGain);
+  explosionGain.connect(audioCtx.destination);
+  src.start();
+}
+
+function playShredClick(pct) {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(100 + pct * 8, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.06);
+  const dist = audioCtx.createWaveShaper();
+  dist.curve = makeDistortionCurve(200 + pct * 3);
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.3 + pct / 100 * 0.4, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+  osc.connect(dist); dist.connect(g); g.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.08);
+}
+
+// ── PARTICLES ─────────────────────────────────────────────────────
+function spawnExplosion(x, y, color) {
+  const container = document.getElementById('particles');
+  const colors = [color, '#ff3333', '#ffaa00', '#ffffff', '#ff6600', '#ffff00'];
+  const count = 60;
+
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = 4 + Math.random() * 14;
+    const angle = (Math.random() * 360) * Math.PI / 180;
+    const dist = 80 + Math.random() * 280;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist - 60;
+    const dur = 0.4 + Math.random() * 0.7;
+    const c = colors[Math.floor(Math.random() * colors.length)];
+
+    p.style.cssText = `
+      left:${x}px; top:${y}px;
+      width:${size}px; height:${size}px;
+      background:${c};
+      --dx:${dx}px; --dy:${dy}px;
+      animation-duration:${dur}s;
+      box-shadow:0 0 ${size}px ${c};
+    `;
+    container.appendChild(p);
+    setTimeout(() => p.remove(), dur * 1000 + 100);
+  }
+
+  // Fire emojis
+  const fires = ['🔥','💥','⚡','🎸','💀'];
+  for (let i = 0; i < 5; i++) {
+    const f = document.createElement('div');
+    f.className = 'fire-burst';
+    f.textContent = fires[Math.floor(Math.random() * fires.length)];
+    const angle = (Math.random() * 360) * Math.PI / 180;
+    const d = 60 + Math.random() * 150;
+    f.style.cssText = `
+      left:${x + Math.cos(angle) * d - 30}px;
+      top:${y + Math.sin(angle) * d - 30}px;
+    `;
+    document.body.appendChild(f);
+    setTimeout(() => f.remove(), 800);
+  }
+}
+
+function getAvatarCenter(el) {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+// ── SCREEN SHAKE ─────────────────────────────────────────────────
+function shakeScreen() {
+  document.body.classList.remove('body-shake');
+  void document.body.offsetWidth;
+  document.body.classList.add('body-shake');
+  setTimeout(() => document.body.classList.remove('body-shake'), 500);
+}
+
+// ── GAME DATA ─────────────────────────────────────────────────────
 const CHARS = [
   { id:'kk',  name:'Kode Keeper',      img:'assets/kk-logo-1024.png',     color:'#58DE83' },
   { id:'daw', name:'DAW Doctor',       img:'assets/dawdoctor-logo.png',    color:'#00E5FF' },
@@ -271,11 +543,26 @@ const CHARS = [
   { id:'tt',  name:'TrackTracks',      img:'assets/tracktracks-logo.png',  color:'#FF2D9B' },
 ];
 
+const FEEDBACK_LEVELS = [
+  { min:0,  label:'',               color:'rgba(255,255,255,0)' },
+  { min:20, label:'warm up...',     color:'rgba(255,255,255,0.3)' },
+  { min:40, label:'getting hot',   color:'#DA8E20' },
+  { min:60, label:'🔥 HEATING UP', color:'#ff8c3a' },
+  { min:80, label:'⚡ CRITICAL',   color:'#ff3333' },
+  { min:95, label:'💥 BLOW IT!!!', color:'#ff0000' },
+];
+
+function getFeedbackLabel(pct) {
+  let level = FEEDBACK_LEVELS[0];
+  for (const l of FEEDBACK_LEVELS) { if (pct >= l.min) level = l; }
+  return level;
+}
+
 let selected = null, opponent = null;
 let pMeter = 0, aMeter = 0;
 let gameOn = false, aiTick = null;
 
-// Build character select grid
+// ── BUILD SELECT ──────────────────────────────────────────────────
 const grid = document.getElementById('charGrid');
 CHARS.forEach(c => {
   const card = document.createElement('div');
@@ -292,6 +579,7 @@ CHARS.forEach(c => {
 
 document.getElementById('btnFight').onclick = startFight;
 
+// ── START FIGHT ───────────────────────────────────────────────────
 function startFight() {
   const others = CHARS.filter(c => c.id !== selected.id);
   opponent = others[Math.floor(Math.random() * others.length)];
@@ -305,14 +593,17 @@ function startFight() {
 
   pMeter = 0; aMeter = 0;
   refreshMeters();
-  resetAvatarClass('player-avatar');
-  resetAvatarClass('ai-avatar');
+  resetAvatar('player-avatar');
+  resetAvatar('ai-avatar');
+  document.getElementById('player-meter').classList.remove('danger');
+  document.getElementById('ai-meter').classList.remove('danger');
+  document.getElementById('btnShred').classList.remove('hot');
+  setEl('feedbackLevel', '');
 
   showScreen('screen-fight');
   gameOn = true;
 
-  // AI: fills in 10–16s on average
-  const speed = 0.5 + Math.random() * 0.35;
+  const speed = 0.45 + Math.random() * 0.35;
   aiTick = setInterval(() => {
     if (!gameOn) return;
     aMeter = Math.min(100, aMeter + speed);
@@ -322,31 +613,50 @@ function startFight() {
   }, 80);
 }
 
-// Shred
+// ── SHRED ─────────────────────────────────────────────────────────
 function shred() {
   if (!gameOn) return;
   pMeter = Math.min(100, pMeter + 3);
   refreshMeters();
   applyShake('player-avatar', pMeter);
+  playShredClick(pMeter);
+
+  // Feedback level label
+  const lvl = getFeedbackLabel(pMeter);
+  const el = document.getElementById('feedbackLevel');
+  el.textContent = lvl.label;
+  el.style.color = lvl.color;
+
+  // Button heat
+  if (pMeter >= 80) document.getElementById('btnShred').classList.add('hot');
+
   if (pMeter >= 100) endGame('player');
 }
 
 document.getElementById('btnShred').addEventListener('mousedown', shred);
 document.getElementById('btnShred').addEventListener('touchstart', e => { e.preventDefault(); shred(); }, { passive:false });
-document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); shred(); } });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && gameOn) { e.preventDefault(); shred(); } });
 
-// Meter update
+// ── METERS ────────────────────────────────────────────────────────
 function refreshMeters() {
-  fill('player-fill', pMeter, selected?.color || '#58DE83');
-  fill('ai-fill',     aMeter, opponent?.color || '#00E5FF');
+  fillMeter('player-fill', 'player-meter', pMeter, selected?.color || '#58DE83');
+  fillMeter('ai-fill', 'ai-meter', aMeter, opponent?.color || '#00E5FF');
   setEl('player-pct', Math.round(pMeter) + '%');
-  setEl('ai-pct',     Math.round(aMeter) + '%');
+  setEl('ai-pct', Math.round(aMeter) + '%');
 }
 
-function fill(id, pct, base) {
-  const el = document.getElementById(id);
-  el.style.height = pct + '%';
-  el.style.background = pct > 85 ? '#ff3333' : pct > 60 ? '#ff8c3a' : base;
+function fillMeter(fillId, meterId, pct, base) {
+  const fill = document.getElementById(fillId);
+  const meter = document.getElementById(meterId);
+  fill.style.height = pct + '%';
+  fill.style.background = pct > 85 ? '#ff3333' : pct > 60 ? '#ff8c3a' : base;
+  if (pct > 80) {
+    meter.classList.add('danger');
+    fill.style.boxShadow = `0 0 ${Math.round(pct/5)}px rgba(255,51,51,0.8)`;
+  } else {
+    meter.classList.remove('danger');
+    fill.style.boxShadow = 'none';
+  }
 }
 
 function applyShake(id, pct) {
@@ -357,25 +667,54 @@ function applyShake(id, pct) {
   else if (pct >= 25) el.classList.add('shake-lo');
 }
 
-// End game
+// ── END GAME ──────────────────────────────────────────────────────
 function endGame(winner) {
   if (!gameOn) return;
   gameOn = false;
   clearInterval(aiTick);
-
-  // Flash
-  const fl = document.getElementById('flash');
-  fl.classList.add('on');
-  setTimeout(() => fl.classList.remove('on'), 120);
+  stopFeedbackSound();
+  document.getElementById('btnShred').classList.remove('hot');
 
   const winChar  = winner === 'player' ? selected : opponent;
+  const loseChar = winner === 'player' ? opponent : selected;
   const loserId  = winner === 'player' ? 'ai-avatar' : 'player-avatar';
-  document.getElementById(loserId).className = 'fighter-avatar blown';
+  const winnerId = winner === 'player' ? 'player-avatar' : 'ai-avatar';
+  const loserEl  = document.getElementById(loserId);
+  const winnerEl = document.getElementById(winnerId);
 
+  // Play explosion sound
+  playExplosion();
+
+  // Triple flash
+  const fl = document.getElementById('flash');
+  const flashSequence = [0, 80, 160];
+  flashSequence.forEach(delay => {
+    setTimeout(() => {
+      fl.classList.add('on');
+      setTimeout(() => fl.classList.remove('on'), 60);
+    }, delay);
+  });
+
+  // Screen shake
+  shakeScreen();
+
+  // Explode the loser avatar
+  const loserPos = getAvatarCenter(loserEl);
+  loserEl.className = 'fighter-avatar exploding';
+  spawnExplosion(loserPos.x, loserPos.y, loseChar.color);
+
+  // Winner glows
+  setTimeout(() => {
+    winnerEl.className = 'fighter-avatar winner-pulse';
+  }, 200);
+
+  // Go to result screen
   setTimeout(() => {
     document.getElementById('result-img').src = winChar.img;
     setEl('result-title', winChar.name.toUpperCase() + ' WINS');
-    setEl('result-sub', winner === 'player' ? 'AMP DESTROYED 🔥  YOU SHRED.' : 'AMP DESTROYED 🔥  AI WINS.');
+    setEl('result-sub', winner === 'player'
+      ? '🔥 AMP DESTROYED — YOU SHRED.'
+      : '💀 AMP DESTROYED — AI WINS.');
     showScreen('screen-result');
 
     let n = 3;
@@ -384,16 +723,22 @@ function endGame(winner) {
       setEl('result-replay', `replaying in ${n}...`);
       if (n <= 0) { clearInterval(t); showScreen('screen-select'); }
     }, 1000);
-  }, 600);
+  }, 900);
 }
 
-// Helpers
+// ── UTILS ─────────────────────────────────────────────────────────
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
 }
 function setEl(id, val) { document.getElementById(id).textContent = val; }
-function resetAvatarClass(id) { document.getElementById(id).className = 'fighter-avatar'; }
+function resetAvatar(id) { document.getElementById(id).className = 'fighter-avatar'; }
+
+// ── SOUND UNLOCK ──────────────────────────────────────────────────
+document.getElementById('soundUnlock').onclick = () => {
+  initAudio();
+  document.getElementById('soundOverlay').style.display = 'none';
+};
 </script>
 </body>
 </html>
